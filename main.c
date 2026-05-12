@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <time.h>
 #include <math.h>
-#include "algoritmos.h"
 
 #define NUM_SIZES 10
 #define REPETICOES 5
@@ -62,15 +61,13 @@ void quicksort(int arr[], int low, int high) {
 
 // --- FUNÇÕES DE MEDIÇÃO E AJUSTE (R^2) ---
 
-// Função auxiliar para gerar um vetor aleatório
 void gerar_vetor(int arr[], int n, int ordenado) {
     for (int i = 0; i < n; i++) {
         arr[i] = rand() % 100000;
     }
-    if (ordenado) quicksort(arr, 0, n - 1); // Busca binária precisa de vetor ordenado
+    if (ordenado) quicksort(arr, 0, n - 1); 
 }
 
-// Calcula o R^2 entre os tamanhos transformados (x) e os tempos reais (y)
 double calcular_r2(double x[], double y[], int n) {
     double sum_x = 0, sum_y = 0, sum_xy = 0, sum_xx = 0, sum_yy = 0;
     for(int i = 0; i < n; i++) {
@@ -86,12 +83,10 @@ double calcular_r2(double x[], double y[], int n) {
     return r * r;
 }
 
-// Identifica a melhor complexidade
 void identificar_complexidade(int tamanhos[], double tempos[], int num_pontos) {
     double x_1[NUM_SIZES], x_logn[NUM_SIZES], x_n[NUM_SIZES];
     double x_nlogn[NUM_SIZES], x_n2[NUM_SIZES], x_n3[NUM_SIZES];
 
-    // Transforma o eixo X para cada complexidade teórica
     for(int i = 0; i < num_pontos; i++) {
         double n = tamanhos[i];
         x_1[i] = 1.0;
@@ -109,7 +104,7 @@ void identificar_complexidade(int tamanhos[], double tempos[], int num_pontos) {
     double r2_n2 = calcular_r2(x_n2, tempos, num_pontos);
     double r2_n3 = calcular_r2(x_n3, tempos, num_pontos);
 
-    printf("Resultados R^2:\n");
+    printf("\nResultados R^2 (Ajuste das Curvas):\n");
     printf("O(1): %.4f | O(log n): %.4f | O(n): %.4f\n", r2_1, r2_logn, r2_n);
     printf("O(n log n): %.4f | O(n^2): %.4f | O(n^3): %.4f\n\n", r2_nlogn, r2_n2, r2_n3);
 }
@@ -119,35 +114,40 @@ int main() {
     srand(time(NULL));
     int tamanhos[NUM_SIZES] = {1000, 6000, 11000, 16000, 21000, 26000, 31000, 36000, 41000, 46000};
     double tempos[NUM_SIZES];
-    struct timespec inicio, fim;
+    clock_t inicio, fim; // Cronômetro padrão do Windows/C
 
-    printf("=== ANALISE DE COMPLEXIDADE ===\n\n");
+    printf("=== ANALISE EMPIRICA DE COMPLEXIDADE ===\n\n");
 
-    // Exemplo de teste: Bubble Sort
     printf("Testando Bubble Sort...\n");
     for (int i = 0; i < NUM_SIZES; i++) {
         int n = tamanhos[i];
         double tempo_total = 0;
         
         for (int r = 0; r < REPETICOES; r++) {
+            // Aloca a memória corretamente
             int *arr = malloc(n * sizeof(int));
-            gerar_vetor(arr, n, 0); // Desordenado
+            if (arr == NULL) {
+                printf("Erro de memoria!\n");
+                return 1;
+            }
+            
+            gerar_vetor(arr, n, 0); 
 
-            clock_gettime(CLOCK_MONOTONIC, &inicio);
-            bubble_sort(arr, n);
-            clock_gettime(CLOCK_MONOTONIC, &fim);
+            inicio = clock(); // Inicia o cronômetro
+            bubble_sort(arr, n); // Executa o algoritmo
+            fim = clock(); // Para o cronômetro
 
-            tempo_total += (fim.tv_sec - inicio.tv_sec) * 1e6 + (fim.tv_nsec - inicio.tv_nsec) / 1e3; // Microsegundos
+            // Converte para microsegundos
+            tempo_total += ((double)(fim - inicio) / CLOCKS_PER_SEC) * 1000000.0;
+            
+            // Libera a memória para não explodir o PC
             free(arr);
         }
         tempos[i] = tempo_total / REPETICOES;
-        printf("N = %d | Tempo: %.2f us\n", n, tempos[i]);
+        printf("N = %d | Tempo medio: %.2f us\n", n, tempos[i]);
     }
+    
     identificar_complexidade(tamanhos, tempos, NUM_SIZES);
-
-    // DICA: Para testar os outros algoritmos (Busca Sequencial, Quicksort), 
-    // basta replicar o bloco "for" acima, chamando a função correspondente.
-    // Lembre-se de passar "1" no gerar_vetor() para a Busca Binária (ordenado).
 
     return 0;
 }
